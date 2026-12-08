@@ -1,18 +1,50 @@
 <!doctype html>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>E.ON EV card demo</title>
 <style>
-  body { font:14px system-ui, sans-serif; margin:0; padding:16px; background:#f3f4f6;
-    --primary-text-color:#1c1f23; --secondary-text-color:#667078; --divider-color:#dde1e5; --primary-color:#03a9f4; }
-  body.dark { background:#111418; color:#e6e8ea;
-    --primary-text-color:#e6e8ea; --secondary-text-color:#98a1a9; --divider-color:#31373e; }
-  ha-card { display:block; border-radius:14px; border:1px solid var(--divider-color);
-    background:#fff; color:var(--primary-text-color); }
-  body.dark ha-card { background:#1c2127; }
-  nav { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
-  nav button { font:inherit; padding:5px 10px; }
-  #stage { max-width:460px; }
+  body {
+    font:
+      14px system-ui,
+      sans-serif;
+    margin: 0;
+    padding: 16px;
+    background: #f3f4f6;
+    --primary-text-color: #1c1f23;
+    --secondary-text-color: #667078;
+    --divider-color: #dde1e5;
+    --primary-color: #03a9f4;
+  }
+  body.dark {
+    background: #111418;
+    color: #e6e8ea;
+    --primary-text-color: #e6e8ea;
+    --secondary-text-color: #98a1a9;
+    --divider-color: #31373e;
+  }
+  ha-card {
+    display: block;
+    border-radius: 14px;
+    border: 1px solid var(--divider-color);
+    background: #fff;
+    color: var(--primary-text-color);
+  }
+  body.dark ha-card {
+    background: #1c2127;
+  }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  nav button {
+    font: inherit;
+    padding: 5px 10px;
+  }
+  #stage {
+    max-width: 460px;
+  }
 </style>
 <nav id="nav"></nav>
 <div id="stage"></div>
@@ -20,22 +52,54 @@
 <script>
   // A stand-in for Home Assistant. Open this file in a browser; no server needed.
   const at = (mins) => new Date(Date.now() + mins * 60000).toISOString();
-  const S = (state, name, attributes = {}) => ({ state, attributes: { friendly_name: `Demo EV ${name}`, ...attributes } });
-  const sessions = [44, 36, 38, 24, 36, 18, 52].map((kwh, i) => ({ end: at(-1440 * (i * 2 + 1)), energy_kwh: kwh, soc_final: 80 }));
+  const S = (state, name, attributes = {}) => ({
+    state,
+    attributes: { friendly_name: `Demo EV ${name}`, ...attributes },
+  });
+  const sessions = [44, 36, 38, 24, 36, 18, 52].map((kwh, i) => ({
+    end: at(-1440 * (i * 2 + 1)),
+    energy_kwh: kwh,
+    soc_final: 80,
+  }));
 
-  function scene({ state = "smart_control_capable", slots = [], boost = "off", online = "on", soc = 52, night = true, late = 0, link = "off", noPlan = "off", sensors = true, readAgo = 5 }) {
+  function scene({
+    state = "smart_control_capable",
+    slots = [],
+    boost = "off",
+    online = "on",
+    soc = 52,
+    night = true,
+    late = 0,
+    link = "off",
+    noPlan = "off",
+    sensors = true,
+    readAgo = 5,
+  }) {
     const states = {
       "sun.sun": S(night ? "below_horizon" : "above_horizon", "Sun"),
       "binary_sensor.demo_charger_online": S(online, "Charger Online"),
       "binary_sensor.demo_smart_charge_slot_active": S("off", "Smart Charge Slot Active"),
-      "binary_sensor.demo_smart_charge_plan_late": S(late ? "on" : "off", "Smart Charge Plan Late", { minutes_late: late }),
-      "binary_sensor.demo_smart_charge_no_plan": S(noPlan, "Smart Charge No Plan", soc === null ? {} : { state_of_charge: soc, state_of_charge_at: at(-5) }),
+      "binary_sensor.demo_smart_charge_plan_late": S(late ? "on" : "off", "Smart Charge Plan Late", {
+        minutes_late: late,
+      }),
+      "binary_sensor.demo_smart_charge_no_plan": S(
+        noPlan,
+        "Smart Charge No Plan",
+        soc === null ? {} : { state_of_charge: soc, state_of_charge_at: at(-5) },
+      ),
       "binary_sensor.demo_vehicle_link_problem": S(link, "Vehicle Link Problem"),
       "sensor.demo_smart_charge_state": S(state, "Smart Charge State"),
       "sensor.demo_smart_charge_window_start": S("unknown", "Smart Charge Window Start", { slots }),
-      "sensor.demo_last_charging_session": S("44.16", "Last Charging Session", { recent_sessions: sessions, ...(soc === null ? {} : { soc_final: 80 }), end: at(-1440) }),
+      "sensor.demo_last_charging_session": S("44.16", "Last Charging Session", {
+        recent_sessions: sessions,
+        ...(soc === null ? {} : { soc_final: 80 }),
+        end: at(-1440),
+      }),
       "sensor.demo_charger_max_power": S("7.4", "Charger Max Power"),
-      "sensor.demo_smart_charge_planned_cost": S((slots.reduce((t, s) => t + s.energy_kwh, 0) * 0.07619).toFixed(2), "Smart Charge Planned Cost"),
+      "sensor.demo_smart_charge_planned_cost": S(
+        (slots.reduce((t, s) => t + s.energy_kwh, 0) * 0.07619).toFixed(2),
+        "Smart Charge Planned Cost",
+      ),
       "sensor.demo_vehicle": S("Demo EV", "Vehicle"),
       "switch.demo_boost_charge": S(boost, "Boost Charge"),
       "switch.demo_smart_charging": S("on", "Smart Charging"),
@@ -44,21 +108,48 @@
     };
     // The battery sensor is missing on integration 1.6.0 and earlier.
     if (sensors) {
-      states["sensor.demo_battery_level"] = S(soc === null ? "unknown" : String(soc), "Battery Level", { reading_at: soc === null ? null : at(-readAgo) });
+      states["sensor.demo_battery_level"] = S(soc === null ? "unknown" : String(soc), "Battery Level", {
+        reading_at: soc === null ? null : at(-readAgo),
+      });
     }
     return states;
   }
 
   const SCENES = {
-    Charging: () => scene({ state: "smart_control_in_progress", slots: [{ start: at(-40), end: at(55), energy_kwh: 11 }, { start: at(150), end: at(260), energy_kwh: 13 }] }),
+    Charging: () =>
+      scene({
+        state: "smart_control_in_progress",
+        slots: [
+          { start: at(-40), end: at(55), energy_kwh: 11 },
+          { start: at(150), end: at(260), energy_kwh: 13 },
+        ],
+      }),
     Boost: () => scene({ state: "boosting", boost: "on", night: false }),
-    Scheduled: () => scene({ state: "smart_control_in_progress", slots: [{ start: at(95), end: at(185), energy_kwh: 11 }, { start: at(240), end: at(320), energy_kwh: 9 }] }),
+    Scheduled: () =>
+      scene({
+        state: "smart_control_in_progress",
+        slots: [
+          { start: at(95), end: at(185), energy_kwh: 11 },
+          { start: at(240), end: at(320), energy_kwh: 9 },
+        ],
+      }),
     "Plugged in": () => scene({ night: false }),
     "No plan": () => scene({ noPlan: "on" }),
     "Not plugged in": () => scene({ state: "smart_control_not_available", night: false }),
     "Charger offline": () => scene({ online: "off" }),
-    "Late + link": () => scene({ late: 35, link: "on", state: "smart_control_in_progress", slots: [{ start: at(-5), end: at(600), energy_kwh: 40 }] }),
-    "No battery level": () => scene({ state: "smart_control_in_progress", soc: null, slots: [{ start: at(-5), end: at(60), energy_kwh: 8 }] }),
+    "Late + link": () =>
+      scene({
+        late: 35,
+        link: "on",
+        state: "smart_control_in_progress",
+        slots: [{ start: at(-5), end: at(600), energy_kwh: 40 }],
+      }),
+    "No battery level": () =>
+      scene({
+        state: "smart_control_in_progress",
+        soc: null,
+        slots: [{ start: at(-5), end: at(60), energy_kwh: 8 }],
+      }),
     "Old reading": () => scene({ soc: 68, readAgo: 1600 }),
     "No battery sensors": () => scene({ sensors: false }),
   };
@@ -73,7 +164,11 @@
     const states = SCENES[name]();
     card.hass = {
       states,
-      entities: Object.fromEntries(Object.keys(states).filter((id) => id !== "sun.sun").map((id) => [id, { entity_id: id, platform: "eon_next_home" }])),
+      entities: Object.fromEntries(
+        Object.keys(states)
+          .filter((id) => id !== "sun.sun")
+          .map((id) => [id, { entity_id: id, platform: "eon_next_home" }]),
+      ),
       themes: { darkMode: document.body.classList.contains("dark") },
       callService: async (...args) => console.log("callService", ...args),
     };

@@ -59,3 +59,16 @@ All optional. The common ones are in the card editor.
 ## Demo
 
 Open `demo/index.html` in a browser to try each state without Home Assistant.
+
+## Development
+
+The card is one file with no build step; Node is only needed for the checks CI runs.
+
+```sh
+npm ci
+npm run lint    # ESLint and Prettier
+npm test        # Vitest, with coverage
+npm run format  # fix what can be fixed
+```
+
+To release, change `EON_CARD_VERSION` in the card, then tag the same version as `vX.Y.Z`.

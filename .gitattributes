@@ -1,0 +1,3 @@
+# LF everywhere, so Prettier agrees between Windows checkouts and CI.
+* text=auto eol=lf
+*.png binary
