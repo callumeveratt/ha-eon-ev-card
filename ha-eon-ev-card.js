@@ -50,7 +50,9 @@ const dayMonth = (d) => d.toLocaleDateString([], { day: "numeric", month: "short
 const readingTime = (value, now) => {
   const at = new Date(value ?? NaN);
   if (isNaN(at)) return "last reported";
-  return at.toDateString() === now.toDateString() ? `at ${hhmm(at)}` : `${dayMonth(at).replace(/ /g, " ")}, ${hhmm(at)}`;
+  return at.toDateString() === now.toDateString()
+    ? `at ${hhmm(at)}`
+    : `${dayMonth(at).replace(/ /g, "\u00a0")}, ${hhmm(at)}`;
 };
 
 function countdown(ms) {
@@ -173,9 +175,7 @@ const wheel = (cx) => `
     <circle r="34" fill="#15171a"/>
     <circle r="25" fill="url(#rim)"/>
     <g stroke="#2b3036" stroke-width="6" stroke-linecap="round">
-      ${[0, 72, 144, 216, 288]
-        .map((a) => `<path d="M0 -5 L0 -21" transform="rotate(${a})"/>`)
-        .join("")}
+      ${[0, 72, 144, 216, 288].map((a) => `<path d="M0 -5 L0 -21" transform="rotate(${a})"/>`).join("")}
     </g>
     <circle r="7" fill="#33383f"/>
     <circle r="3" fill="#aeb6bf"/>
@@ -215,9 +215,21 @@ const SCENE = `
   <rect width="640" height="290" fill="url(#sky)"/>
   <g class="stars" fill="#fff">
     ${[
-      [150, 30], [205, 62], [268, 24], [322, 52], [395, 20], [452, 58], [505, 34], [590, 70], [236, 88], [560, 22],
+      [150, 30],
+      [205, 62],
+      [268, 24],
+      [322, 52],
+      [395, 20],
+      [452, 58],
+      [505, 34],
+      [590, 70],
+      [236, 88],
+      [560, 22],
     ]
-      .map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 1.2 : 1.8}" style="animation-delay:${(i * 0.37) % 2.6}s"/>`)
+      .map(
+        ([x, y], i) =>
+          `<circle cx="${x}" cy="${y}" r="${i % 3 ? 1.2 : 1.8}" style="animation-delay:${(i * 0.37) % 2.6}s"/>`,
+      )
       .join("")}
   </g>
   <path class="moon" d="M556 40a17 17 0 1 0 20 22 14 14 0 0 1 -20 -22z" fill="#f4f1d8"/>
@@ -263,7 +275,8 @@ const SCENE = `
     <g class="cells">
       ${Array.from(
         { length: 10 },
-        (_, i) => `<rect class="cell" x="${291 + i * 16.7}" y="219" width="14" height="7" rx="1.5" style="animation-delay:${i * 0.12}s"/>`,
+        (_, i) =>
+          `<rect class="cell" x="${291 + i * 16.7}" y="219" width="14" height="7" rx="1.5" style="animation-delay:${i * 0.12}s"/>`,
       ).join("")}
     </g>
     <path class="target-mark" d="M0 213 l-4 -7 h8z" fill="#fff"/>
@@ -287,7 +300,12 @@ const SCENE = `
   </g>
 
   <g class="bolts">
-    ${[[214, 150], [250, 78], [330, 66], [196, 112]]
+    ${[
+      [214, 150],
+      [250, 78],
+      [330, 66],
+      [196, 112],
+    ]
       .map(
         ([x, y], i) =>
           `<g transform="translate(${x} ${y})"><path style="animation-delay:${i * 0.55}s" d="M3 -9 l-9 12 h6 l-3 10 l10 -13 h-6z"/></g>`,
@@ -445,10 +463,7 @@ function describe(m) {
     case "boost":
       return ["Boost charging", "Charging now, ignoring the schedule"];
     case "charging":
-      return [
-        m.current ? `Charging until ${hhmm(m.current.end)}` : "Charging",
-        `Aiming for ${target}${by}`,
-      ];
+      return [m.current ? `Charging until ${hhmm(m.current.end)}` : "Charging", `Aiming for ${target}${by}`];
     case "scheduled":
       return [`Next charge at ${hhmm(m.next.start)}`, `${target}${by}`];
     case "plugged":
@@ -481,7 +496,12 @@ class EonEvCard extends HTMLElement {
         { name: "soc", selector: { entity: { filter: { domain: "sensor", device_class: "battery" } } } },
       ],
       computeLabel: (s) =>
-        ({ device: "Vehicle", name: "Name", body_colour: "Car colour", soc: "Battery level sensor (optional)" })[s.name],
+        ({
+          device: "Vehicle",
+          name: "Name",
+          body_colour: "Car colour",
+          soc: "Battery level sensor (optional)",
+        })[s.name],
     };
   }
 
@@ -524,7 +544,11 @@ class EonEvCard extends HTMLElement {
     const ready = this._$(".ready-input");
     ready.addEventListener("change", () => this._onReady(ready.value));
     ready.addEventListener("blur", () => this._sendReady());
-    for (const [sel, role] of [[".status", "state"], [".stage", "state"], [".history-wrap", "lastSession"]]) {
+    for (const [sel, role] of [
+      [".status", "state"],
+      [".stage", "state"],
+      [".history-wrap", "lastSession"],
+    ]) {
       this._$(sel).addEventListener("click", () => this._moreInfo(role));
     }
   }
@@ -628,7 +652,10 @@ class EonEvCard extends HTMLElement {
     const boost = this._$(".boost-btn");
     boost.classList.toggle("on", m.mode === "boost");
     boost.disabled = !this._ids.boost;
-    this._text(".boost-btn", this._confirming ? "Tap to confirm" : m.mode === "boost" ? "Stop boost" : "Charge now");
+    this._text(
+      ".boost-btn",
+      this._confirming ? "Tap to confirm" : m.mode === "boost" ? "Stop boost" : "Charge now",
+    );
     const smart = this._$(".smart-btn");
     smart.classList.toggle("on", m.smart === "on");
     smart.setAttribute("aria-pressed", String(m.smart === "on"));
@@ -676,7 +703,8 @@ class EonEvCard extends HTMLElement {
     const glass = this._$(".glass");
     let big = "";
     let small = "";
-    if (m.mode === "charging" && m.current) [big, small] = [countdown(m.current.end - now), "left in this slot"];
+    if (m.mode === "charging" && m.current)
+      [big, small] = [countdown(m.current.end - now), "left in this slot"];
     else if (m.mode === "scheduled") [big, small] = [countdown(m.next.start - now), "until charging"];
     glass.classList.toggle("hidden", !big);
     if (!big) return;
@@ -739,7 +767,10 @@ class EonEvCard extends HTMLElement {
     this._sendingReady = value;
     try {
       if (value !== this._model?.readyBy) {
-        await this._hass.callService("time", "set_value", { entity_id: this._ids.readyBy, time: `${value}:00` });
+        await this._hass.callService("time", "set_value", {
+          entity_id: this._ids.readyBy,
+          time: `${value}:00`,
+        });
       }
     } finally {
       this._sendingReady = undefined;
@@ -751,7 +782,9 @@ class EonEvCard extends HTMLElement {
   _moreInfo(role) {
     const entityId = this._ids?.[role];
     if (!entityId) return;
-    this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }));
+    this.dispatchEvent(
+      new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }),
+    );
   }
 }
 
@@ -763,4 +796,8 @@ window.customCards.push({
   description: "Your car on charge, animated from E.ON Next Home.",
   preview: true,
 });
-console.info(`%c E.ON EV CARD %c ${EON_CARD_VERSION} `, "background:#ea1c0a;color:#fff", "background:#333;color:#fff");
+console.info(
+  `%c E.ON EV CARD %c ${EON_CARD_VERSION} `,
+  "background:#ea1c0a;color:#fff",
+  "background:#333;color:#fff",
+);
