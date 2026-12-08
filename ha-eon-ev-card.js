@@ -5,7 +5,7 @@
  * No build step and no dependencies. The SVG is built once; updates only change
  * attributes, text and classes, so running animations are never restarted.
  */
-const EON_CARD_VERSION = "0.2.0";
+const EON_CARD_VERSION = "0.3.0";
 
 // Role -> [domain, entity names the integration has used]. Matched on the end of
 // the friendly name, then of the entity id, so older installs are found too.
@@ -377,6 +377,11 @@ button.on { border-color:var(--accent); background:color-mix(in srgb, var(--acce
 .stepper button { border:0; min-width:32px; font-size:1.2em; }
 .stepper div { text-align:center; line-height:1.15; white-space:nowrap; }
 .stepper small { display:block; font-size:.7em; color:var(--secondary-text-color); }
+.ready-row { display:flex; justify-content:space-between; align-items:center; gap:8px; cursor:pointer;
+  border:1px solid var(--divider-color); border-radius:10px; padding:0 12px; min-height:44px; }
+.ready-row input { font:inherit; font-weight:600; color:var(--primary-text-color); background:transparent;
+  border:0; min-height:40px; text-align:right; }
+.ready-row input:focus-visible { outline:2px solid var(--primary-color); }
 .history { display:flex; align-items:flex-end; gap:6px; height:54px; }
 .history div { flex:1; min-width:0; border-radius:4px 4px 0 0; background:color-mix(in srgb, #35d07f 55%, transparent); }
 
@@ -407,17 +412,18 @@ const MARKUP = `
     <div class="stats">
       <div class="stat"><b class="soc"></b><span class="soc-note"></span></div>
       <div class="stat"><b class="kwh"></b><span class="kwh-note"></span></div>
-      <div class="stat"><b class="pow"></b><span>charger max</span></div>
+      <div class="stat"><b class="cost"></b><span class="cost-note"></span></div>
     </div>
     <div class="row controls">
       <button class="boost-btn"></button>
       <div class="stepper">
         <button class="down" aria-label="Lower target charge">−</button>
-        <div><b class="target"></b><small class="ready"></small></div>
+        <div><b class="target"></b><small>target</small></div>
         <button class="up" aria-label="Raise target charge">+</button>
       </div>
       <button class="smart-btn"></button>
     </div>
+    <label class="ready-row"><span>Ready by</span><input type="time" class="ready-input"></label>
     <div class="history-wrap hidden"><div class="sub history-title"></div><div class="history"></div></div>
   </div>
 </ha-card>`;
@@ -515,7 +521,10 @@ class EonEvCard extends HTMLElement {
     this._$(".smart-btn").addEventListener("click", () => this._toggle("smart"));
     this._$(".down").addEventListener("click", () => this._nudge(-1));
     this._$(".up").addEventListener("click", () => this._nudge(1));
-    for (const [sel, role] of [[".status", "state"], [".stage", "state"], [".ready", "readyBy"], [".history-wrap", "lastSession"]]) {
+    const ready = this._$(".ready-input");
+    ready.addEventListener("change", () => this._onReady(ready.value));
+    ready.addEventListener("blur", () => this._sendReady());
+    for (const [sel, role] of [[".status", "state"], [".stage", "state"], [".history-wrap", "lastSession"]]) {
       this._$(sel).addEventListener("click", () => this._moreInfo(role));
     }
   }
@@ -570,12 +579,22 @@ class EonEvCard extends HTMLElement {
     const last = m.sessions.at(-1);
     if (m.slots.length) {
       this._text(".kwh", `${m.kwhPlanned.toFixed(1)} kWh`);
-      this._text(".kwh-note", m.cost !== null ? `planned, £${m.cost.toFixed(2)}` : "planned");
+      this._text(".kwh-note", "planned");
     } else {
       this._text(".kwh", last ? `${Number(last.energy_kwh).toFixed(1)} kWh` : "–");
       this._text(".kwh-note", "last charge");
     }
-    this._text(".pow", m.power === null ? "–" : `${m.power} kW`);
+    // Integrations without the planned cost sensor get the charger's power here.
+    if (!this._ids.plannedCost) {
+      this._text(".cost", m.power === null ? "–" : `${m.power} kW`);
+      this._text(".cost-note", "charger max");
+    } else if (!m.slots.length) {
+      this._text(".cost", "–");
+      this._text(".cost-note", "nothing planned");
+    } else {
+      this._text(".cost", m.cost === null ? "–" : `£${m.cost.toFixed(2)}`);
+      this._text(".cost-note", m.cost === null ? "cost unknown" : "planned cost");
+    }
 
     this._renderPlan(m);
     this._renderControls(m);
@@ -617,7 +636,13 @@ class EonEvCard extends HTMLElement {
     this._text(".smart-btn", m.smart === "on" ? "Smart on" : "Smart off");
     const target = this._pending ?? m.target;
     this._text(".target", target === null ? "–" : `${target}%`);
-    this._text(".ready", m.readyBy ? `by ${m.readyBy}` : "target");
+    this._$(".ready-row").classList.toggle("hidden", !this._config.controls || !this._ids.readyBy);
+    const ready = this._$(".ready-input");
+    ready.style.colorScheme = this._hass.themes?.darkMode ? "dark" : "light";
+    // Leave the picker alone while it is being used.
+    if (this._pendingReady === undefined && this.shadowRoot.activeElement !== ready) {
+      ready.value = m.readyBy || "";
+    }
   }
 
   _renderHistory(m) {
@@ -697,6 +722,30 @@ class EonEvCard extends HTMLElement {
         this._update();
       }
     }, 1200);
+  }
+
+  // Phone pickers report each wheel movement, so wait for them to settle.
+  _onReady(value) {
+    if (!value) return;
+    this._pendingReady = value;
+    clearTimeout(this._readyTimer);
+    this._readyTimer = setTimeout(() => this._sendReady(), 2000);
+  }
+
+  async _sendReady() {
+    clearTimeout(this._readyTimer);
+    const value = this._pendingReady;
+    if (value === undefined || this._sendingReady === value) return;
+    this._sendingReady = value;
+    try {
+      if (value !== this._model?.readyBy) {
+        await this._hass.callService("time", "set_value", { entity_id: this._ids.readyBy, time: `${value}:00` });
+      }
+    } finally {
+      this._sendingReady = undefined;
+      if (this._pendingReady === value) this._pendingReady = undefined;
+      this._update();
+    }
   }
 
   _moreInfo(role) {

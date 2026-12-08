@@ -4,6 +4,12 @@ A Home Assistant dashboard card that draws your car on the drive, plugged into i
 
 > Early version. Unofficial: not affiliated with or endorsed by E.ON or any car maker.
 
+| Charging | Boost |
+|---|---|
+| ![The card while charging](images/charging.png) | ![The card while boost charging](images/boost.png) |
+| **Scheduled** | **Not plugged in** |
+| ![The card waiting for a planned slot](images/scheduled.png) | ![The card with the car unplugged](images/unplugged.png) |
+
 ## What it shows
 
 | The car is… | The card shows |
@@ -14,7 +20,7 @@ A Home Assistant dashboard card that draws your car on the drive, plugged into i
 | Plugged in with nothing planned | "Plugged in", or "Waiting for a plan" |
 | Away or unplugged | The cable back on the charger |
 
-Below the picture: charge now (two taps), target charge, smart charging on/off and recent charges.
+Below the picture: battery level, planned energy and cost, charge now (two taps), target charge, smart charging on/off, ready-by time and recent charges.
 
 **Charging is E.ON's plan, not a measurement.** The animation runs while a slot or boost is active and the car shows as plugged in.
 
@@ -22,13 +28,23 @@ Below the picture: charge now (two taps), target charge, smart charging on/off a
 
 ## Install
 
-1. Set up [E.ON Next Home](https://github.com/callumeveratt/ha-eon-next-home) first.
-2. In HACS, open **⋮ → Custom repositories**, add `https://github.com/callumeveratt/eon-ev-card` as a **Dashboard**, and download it.
-3. Reload the browser, then add the **E.ON Next EV** card to a dashboard.
+Set up [E.ON Next Home](https://github.com/callumeveratt/ha-eon-next-home) first.
+
+[![Open this repository in the Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=callumeveratt&repository=ha-eon-ev-card&category=plugin)
+
+Or by hand:
+
+1. Open **Settings → Marketplace** (HACS on Home Assistant before 2026.11).
+2. From the **⋮** menu choose **Custom repositories**, and add `https://github.com/callumeveratt/ha-eon-ev-card` as a **Dashboard**.
+3. Download it, reload the browser, then add the **E.ON Next EV** card to a dashboard.
+
+```yaml
+type: custom:eon-ev-card
+```
 
 ## Options
 
-All optional.
+All optional. The common ones are in the card editor.
 
 | Option | Default | What it does |
 |---|---|---|
@@ -36,7 +52,7 @@ All optional.
 | `name` | the vehicle's name | Card title |
 | `body_colour` | `silver` | `silver`, `white`, `black`, `grey`, `blue`, `red`, `green` or a hex colour |
 | `soc` | | A live battery level sensor from your car's own integration |
-| `controls` | `true` | Show the buttons |
+| `controls` | `true` | Show the buttons and ready-by time |
 | `history` | `true` | Show recent charges |
 | `entities` | found automatically | Override an entity, e.g. `{ boost: switch.my_boost }` |
 
